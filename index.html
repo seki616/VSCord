@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>休憩タイマー</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #111827;
+      --surface: #1b2535;
+      --surface-raised: #243146;
+      --text: #f3f5f8;
+      --muted: #aab5c5;
+      --accent: #73d6b1;
+      --accent-strong: #42bd91;
+      --track: #344156;
+      --border: #3a4659;
+      --urgent: #ffbb70;
+      --urgent-strong: #f39945;
+      --shadow: 0 24px 80px rgb(0 0 0 / 24%);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --background: #edf2f4;
+      --surface: #fff;
+      --surface-raised: #f1f5f6;
+      --text: #17252d;
+      --muted: #64737b;
+      --accent: #168d68;
+      --accent-strong: #087451;
+      --track: #dce5e6;
+      --border: #d5dfe1;
+      --urgent: #bc6012;
+      --urgent-strong: #a54b08;
+      --shadow: 0 24px 80px rgb(42 65 71 / 10%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+      background: var(--background);
+      color: var(--text);
+      font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      width: min(100%, 900px);
+      padding: clamp(24px, 5vw, 56px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: clamp(36px, 7vh, 68px);
+      text-align: left;
+    }
+
+    .brand {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .14em;
+    }
+
+    .theme-button, .preset, .control-button, .set-button {
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      cursor: pointer;
+      transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+    }
+
+    button:hover { border-color: var(--accent); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible, [contenteditable="true"]:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .theme-button {
+      padding: 10px 15px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .editable {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      margin-inline: auto;
+      border-radius: 8px;
+      cursor: text;
+      overflow-wrap: anywhere;
+    }
+
+    .editable:empty::before {
+      color: var(--muted);
+      content: attr(data-placeholder);
+    }
+
+    .title {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 700;
+    }
+
+    .message {
+      margin-top: 0;
+      margin-bottom: clamp(38px, 7vh, 66px);
+      color: var(--muted);
+      font-size: clamp(16px, 2.2vw, 21px);
+    }
+
+    .timer {
+      margin: 0;
+      color: var(--accent);
+      font-size: clamp(92px, 23vw, 210px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: -.065em;
+      line-height: 1;
+      transition: color 250ms ease;
+    }
+
+    .timer.urgent, .progress-fill.urgent { color: var(--urgent); }
+    .progress-track {
+      height: 12px;
+      margin: 34px 0 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--track);
+    }
+
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 250ms linear, background-color 250ms ease;
+    }
+
+    .progress-fill.urgent { background: var(--urgent); }
+    .timer-caption { color: var(--muted); font-size: 13px; }
+
+    .finished .timer { animation: finished-pulse 1s ease-in-out infinite alternate; }
+    .finished .message {
+      color: var(--urgent);
+      animation: finished-pulse 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes finished-pulse {
+      from { opacity: 1; }
+      to { opacity: .42; }
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 36px;
+    }
+
+    .preset {
+      min-width: 82px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .preset[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .custom-time {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 22px;
+      color: var(--muted);
+    }
+
+    .time-input {
+      width: 82px;
+      padding: 10px 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--background);
+      color: var(--text);
+      text-align: center;
+    }
+
+    .set-button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .control-button {
+      min-width: 126px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .control-button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #10251e;
+    }
+
+    :root[data-theme="light"] .control-button.primary { color: #fff; }
+    .control-button.primary:hover { background: var(--accent-strong); }
+
+    .options {
+      display: flex;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .alarm-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .alarm-toggle input { width: 17px; height: 17px; accent-color: var(--accent); }
+    .hint { margin: 20px 0 0; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 520px) {
+      body { padding: 16px 12px; }
+      .app { padding: 24px 18px 30px; border-radius: 20px; }
+      .topbar { margin-bottom: 40px; }
+      .message { margin-bottom: 40px; }
+      .control-button { flex: 1 1 120px; min-width: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <p class="brand">BREAK TIMER</p>
+      <button class="theme-button" id="themeButton" type="button" aria-label="ライトテーマに切り替え">☀️ ライト</button>
+    </header>
+
+    <section aria-label="休憩タイマー">
+      <h1 class="title editable" contenteditable="true" spellcheck="false" data-placeholder="タイトルを入力">休憩中です</h1>
+      <p class="message editable" id="message" contenteditable="true" spellcheck="false" data-placeholder="メッセージを入力">まもなく再開します</p>
+
+      <p class="timer" id="timer" role="timer" aria-live="off">10:00</p>
+      <div class="progress-track" id="progressTrack" role="progressbar" aria-label="残り時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="timer-caption" id="timerCaption">残り時間</div>
+
+      <div class="presets" aria-label="時間プリセット">
+        <button class="preset" type="button" data-seconds="600" aria-pressed="true">10分</button>
+        <button class="preset" type="button" data-seconds="900" aria-pressed="false">15分</button>
+        <button class="preset" type="button" data-seconds="1800" aria-pressed="false">30分</button>
+        <button class="preset" type="button" data-seconds="2700" aria-pressed="false">45分</button>
+        <button class="preset" type="button" data-seconds="3600" aria-pressed="false">60分</button>
+      </div>
+
+      <form class="custom-time" id="customTimeForm">
+        <label for="minutesInput">分</label>
+        <input class="time-input" id="minutesInput" type="number" min="0" max="999" value="10" inputmode="numeric" aria-label="分">
+        <label for="secondsInput">秒</label>
+        <input class="time-input" id="secondsInput" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="秒">
+        <button class="set-button" type="submit">時間をセット</button>
+      </form>
+
+      <div class="controls">
+        <button class="control-button primary" id="startButton" type="button">スタート</button>
+        <button class="control-button" id="pauseButton" type="button">一時停止</button>
+        <button class="control-button" id="resetButton" type="button">リセット</button>
+      </div>
+
+      <div class="options">
+        <label class="alarm-toggle">
+          <input id="alarmToggle" type="checkbox">
+          終了時にアラームを鳴らす
+        </label>
+      </div>
+    </section>
+    <p class="hint">タイトルとメッセージはクリックして編集できます</p>
+  </main>
+
+  <script>
+    (() => {
+      const app = document.getElementById("app");
+      const timer = document.getElementById("timer");
+      const message = document.getElementById("message");
+      const progressTrack = document.getElementById("progressTrack");
+      const progressFill = document.getElementById("progressFill");
+      const timerCaption = document.getElementById("timerCaption");
+      const minutesInput = document.getElementById("minutesInput");
+      const secondsInput = document.getElementById("secondsInput");
+      const alarmToggle = document.getElementById("alarmToggle");
+      const presets = [...document.querySelectorAll(".preset")];
+
+      let totalSeconds = 600;
+      let remainingSeconds = totalSeconds;
+      let endTime = null;
+      let intervalId = null;
+      let finished = false;
+      let audioContext = null;
+
+      function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainder = seconds % 60;
+        return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+      }
+
+      function updateDisplay() {
+        const minutes = Math.floor(remainingSeconds / 60);
+        const seconds = remainingSeconds % 60;
+        timer.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        const percentage = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
+        progressFill.style.width = `${percentage}%`;
+        progressTrack.setAttribute("aria-valuenow", String(Math.round(percentage)));
+        timer.classList.toggle("urgent", remainingSeconds > 0 && remainingSeconds < 60);
+        progressFill.classList.toggle("urgent", remainingSeconds > 0 && remainingSeconds < 60);
+      }
+
+      function playAlarm() {
+        if (!alarmToggle.checked || audioContext === null) return;
+        [0, 0.28, 0.56].forEach((delay) => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const startAt = audioContext.currentTime + delay;
+          oscillator.type = "sine";
+          oscillator.frequency.value = 660;
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.12, startAt + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.2);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start(startAt);
+          oscillator.stop(startAt + 0.21);
+        });
+      }
+
+      function prepareAudio() {
+        if (!alarmToggle.checked) return;
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        if (audioContext === null || audioContext.state === "closed") {
+          audioContext = new AudioContext();
+        }
+        if (audioContext.state === "suspended") {
+          audioContext.resume().catch((error) => {
+            console.error("アラーム音を再生できませんでした。", error);
+          });
+        }
+      }
+
+      function finishTimer() {
+        window.clearInterval(intervalId);
+        intervalId = null;
+        endTime = null;
+        remainingSeconds = 0;
+        finished = true;
+        app.classList.add("finished");
+        timerCaption.textContent = "休憩終了";
+        message.textContent = "再開の時間です";
+        updateDisplay();
+        playAlarm();
+      }
+
+      function tick() {
+        if (endTime === null) return;
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        if (remainingSeconds === 0) {
+          finishTimer();
+          return;
+        }
+        updateDisplay();
+      }
+
+      function stopTimer() {
+        if (intervalId !== null) window.clearInterval(intervalId);
+        intervalId = null;
+        endTime = null;
+      }
+
+      function setDuration(seconds) {
+        stopTimer();
+        totalSeconds = seconds;
+        remainingSeconds = seconds;
+        finished = false;
+        app.classList.remove("finished");
+        timerCaption.textContent = "残り時間";
+        message.textContent = message.dataset.previousText || "まもなく再開します";
+        updateDisplay();
+        presets.forEach((preset) => {
+          preset.setAttribute("aria-pressed", String(Number(preset.dataset.seconds) === seconds));
+        });
+        minutesInput.value = String(Math.floor(seconds / 60));
+        secondsInput.value = String(seconds % 60);
+      }
+
+      document.getElementById("startButton").addEventListener("click", () => {
+        if (endTime !== null || remainingSeconds === 0) return;
+        if (finished) return;
+        prepareAudio();
+        endTime = Date.now() + remainingSeconds * 1000;
+        intervalId = window.setInterval(tick, 200);
+        tick();
+      });
+
+      alarmToggle.addEventListener("change", prepareAudio);
+
+      document.getElementById("pauseButton").addEventListener("click", () => {
+        if (endTime === null) return;
+        tick();
+        stopTimer();
+      });
+
+      document.getElementById("resetButton").addEventListener("click", () => setDuration(totalSeconds));
+
+      presets.forEach((preset) => {
+        preset.addEventListener("click", () => setDuration(Number(preset.dataset.seconds)));
+      });
+
+      document.getElementById("customTimeForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const minutes = Number(minutesInput.value);
+        const seconds = Number(secondsInput.value);
+        if (!Number.isInteger(minutes) || minutes < 0 || minutes > 999 ||
+            !Number.isInteger(seconds) || seconds < 0 || seconds > 59 ||
+            minutes * 60 + seconds === 0) {
+          (minutes * 60 + seconds === 0 ? minutesInput : secondsInput).focus();
+          return;
+        }
+        setDuration(minutes * 60 + seconds);
+      });
+
+      message.addEventListener("input", () => {
+        if (!finished) message.dataset.previousText = message.textContent;
+      });
+      message.dataset.previousText = message.textContent;
+
+      const themeButton = document.getElementById("themeButton");
+      themeButton.addEventListener("click", () => {
+        const isLight = document.documentElement.dataset.theme !== "light";
+        document.documentElement.dataset.theme = isLight ? "light" : "dark";
+        themeButton.textContent = isLight ? "🌙 ダーク" : "☀️ ライト";
+        themeButton.setAttribute("aria-label", isLight ? "ダークテーマに切り替え" : "ライトテーマに切り替え");
+      });
+
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
