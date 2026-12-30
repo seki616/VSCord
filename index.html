@@ -2,494 +2,995 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>休憩タイマー</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7f2">
+  <meta name="description" content="口座ごとの引落、保険、カード支払い、積立を管理する家計予定表。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="家計予定表">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <title>家計の出金・積立表</title>
   <style>
     :root {
-      color-scheme: dark;
-      --background: #111827;
-      --surface: #1b2535;
-      --surface-raised: #243146;
-      --text: #f3f5f8;
-      --muted: #aab5c5;
-      --accent: #73d6b1;
-      --accent-strong: #42bd91;
-      --track: #344156;
-      --border: #3a4659;
-      --urgent: #ffbb70;
-      --urgent-strong: #f39945;
-      --shadow: 0 24px 80px rgb(0 0 0 / 24%);
-    }
-
-    :root[data-theme="light"] {
       color-scheme: light;
-      --background: #edf2f4;
-      --surface: #fff;
-      --surface-raised: #f1f5f6;
-      --text: #17252d;
-      --muted: #64737b;
-      --accent: #168d68;
-      --accent-strong: #087451;
-      --track: #dce5e6;
-      --border: #d5dfe1;
-      --urgent: #bc6012;
-      --urgent-strong: #a54b08;
-      --shadow: 0 24px 80px rgb(42 65 71 / 10%);
+      --page: #f5f7f2;
+      --card: #fff;
+      --ink: #20302b;
+      --muted: #78847e;
+      --line: #e8ede7;
+      --green: #2e7158;
+      --green-soft: #e8f2eb;
+      --red: #bd6255;
+      --red-soft: #fbefec;
+      --gold-soft: #f6f0df;
+      --shadow: 0 12px 40px rgb(34 54 44 / 7%);
     }
 
     * { box-sizing: border-box; }
-
     body {
-      min-width: 320px;
       min-height: 100vh;
       margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 32px 20px;
-      background: var(--background);
-      color: var(--text);
-      font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
-      transition: background-color 180ms ease, color 180ms ease;
+      padding: env(safe-area-inset-top) 20px calc(36px + env(safe-area-inset-bottom));
+      background: var(--page);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
     button { color: inherit; }
-
-    .app {
-      width: min(100%, 900px);
-      padding: clamp(24px, 5vw, 56px);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      text-align: center;
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #78a88f;
+      outline-offset: 2px;
     }
-
-    .topbar {
+    .shell { width: min(100%, 760px); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 23px 0 14px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 15px;
+      background: var(--green);
+      color: white;
+      font-size: 21px;
+    }
+    .brand-name { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: .03em; }
+    .brand-caption { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    .icon-button, .month-arrow, .text-button, .item-action {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .icon-button {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+      font-size: 18px;
+    }
+    .month-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 18px; }
+    .month-arrow {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 23px;
+    }
+    .month-picker {
+      width: 148px;
+      padding: 6px 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 750;
+    }
+    .month-hint { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .cash-card {
+      position: relative;
+      overflow: hidden;
+      padding: 23px 24px 19px;
+      border-radius: 23px;
+      background: var(--green);
+      color: white;
+      box-shadow: var(--shadow);
+    }
+    .cash-card::after {
+      position: absolute;
+      top: -70px;
+      right: -40px;
+      width: 190px;
+      height: 190px;
+      border: 1px solid rgb(255 255 255 / 13%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 28px rgb(255 255 255 / 4%), 0 0 0 58px rgb(255 255 255 / 3%);
+      content: "";
+      pointer-events: none;
+    }
+    .cash-label { position: relative; z-index: 1; margin: 0; color: #d6e7dc; font-size: 13px; }
+    .cash-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cash-value { margin: 8px 0 12px; font-size: clamp(33px, 8vw, 43px); font-variant-numeric: tabular-nums; font-weight: 750; letter-spacing: -.04em; }
+    .cash-source { position: relative; z-index: 1; margin: 0; color: #d6e7dc; font-size: 12px; }
+    .edit-cash {
+      position: relative;
+      z-index: 1;
+      padding: 8px 11px;
+      border: 1px solid rgb(255 255 255 / 30%);
+      border-radius: 11px;
+      background: rgb(255 255 255 / 10%);
+      color: white;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .account-card {
+      margin: 13px 0 15px;
+      padding: 16px 17px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+    }
+    .account-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .account-label { margin: 0; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .account-name { margin: 4px 0 0; font-size: 14px; font-weight: 750; }
+    .account-edit { padding: 6px 0 6px 8px; border: 0; background: transparent; color: var(--green); cursor: pointer; font-size: 11px; font-weight: 700; }
+    .account-values { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 13px; }
+    .account-value { padding-top: 11px; border-top: 1px solid var(--line); }
+    .account-value-label { margin: 0 0 4px; color: var(--muted); font-size: 11px; }
+    .account-value-amount { margin: 0; font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 750; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 11px; }
+    .section-heading h2 { margin: 0; font-size: 16px; font-weight: 750; }
+    .section-caption { color: var(--muted); font-size: 11px; }
+    .group-section { margin: 24px 0 0; }
+    .group-card { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+    .group-total {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: clamp(36px, 7vh, 68px);
-      text-align: left;
-    }
-
-    .brand {
-      margin: 0;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: .14em;
-    }
-
-    .theme-button, .preset, .control-button, .set-button {
-      border: 1px solid var(--border);
-      background: var(--surface-raised);
-      cursor: pointer;
-      transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
-    }
-
-    button:hover { border-color: var(--accent); }
-    button:active { transform: translateY(1px); }
-    button:focus-visible, input:focus-visible, [contenteditable="true"]:focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 3px;
-    }
-
-    .theme-button {
+      gap: 10px;
       padding: 10px 15px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .editable {
-      display: block;
-      width: fit-content;
-      max-width: 100%;
-      margin-inline: auto;
-      border-radius: 8px;
-      cursor: text;
-      overflow-wrap: anywhere;
-    }
-
-    .editable:empty::before {
+      border-bottom: 1px solid var(--line);
+      background: #f9fbf8;
       color: var(--muted);
-      content: attr(data-placeholder);
+      font-size: 10px;
     }
-
-    .title {
-      margin-top: 0;
-      margin-bottom: 12px;
-      font-size: clamp(24px, 4vw, 38px);
-      font-weight: 700;
-    }
-
-    .message {
-      margin-top: 0;
-      margin-bottom: clamp(38px, 7vh, 66px);
-      color: var(--muted);
-      font-size: clamp(16px, 2.2vw, 21px);
-    }
-
-    .timer {
-      margin: 0;
-      color: var(--accent);
-      font-size: clamp(92px, 23vw, 210px);
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
-      letter-spacing: -.065em;
-      line-height: 1;
-      transition: color 250ms ease;
-    }
-
-    .timer.urgent, .progress-fill.urgent { color: var(--urgent); }
-    .progress-track {
-      height: 12px;
-      margin: 34px 0 12px;
-      overflow: hidden;
-      border-radius: 999px;
-      background: var(--track);
-    }
-
-    .progress-fill {
+    .group-sums { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; text-align: right; }
+    .group-sums strong { margin-left: 4px; color: var(--ink); font-size: 12px; }
+    .group-total strong { margin-left: 5px; color: var(--ink); font-size: 13px; }
+    .item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 14px 15px; }
+    .item-row + .item-row { border-top: 1px solid var(--line); }
+    .item-name { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
+    .item-meta { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+    .item-side { min-width: 100px; text-align: right; }
+    .item-amount { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+    .item-amount.unset { color: #a0aaa4; font-size: 12px; font-weight: 600; }
+    .item-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+    .item-action { min-height: 36px; padding: 3px 2px 3px 7px; color: var(--green); font-size: 11px; }
+    .item-action.delete { color: var(--muted); }
+    .empty-state { padding: 20px 15px; color: var(--muted); text-align: center; font-size: 12px; }
+    .add-button {
       width: 100%;
-      height: 100%;
-      border-radius: inherit;
-      background: var(--accent);
-      transition: width 250ms linear, background-color 250ms ease;
-    }
-
-    .progress-fill.urgent { background: var(--urgent); }
-    .timer-caption { color: var(--muted); font-size: 13px; }
-
-    .finished .timer { animation: finished-pulse 1s ease-in-out infinite alternate; }
-    .finished .message {
-      color: var(--urgent);
-      animation: finished-pulse 1s ease-in-out infinite alternate;
-    }
-
-    @keyframes finished-pulse {
-      from { opacity: 1; }
-      to { opacity: .42; }
-    }
-
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 36px;
-    }
-
-    .preset {
-      min-width: 82px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      font-weight: 700;
-    }
-
-    .preset[aria-pressed="true"] {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .custom-time {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 22px;
-      color: var(--muted);
-    }
-
-    .time-input {
-      width: 82px;
-      padding: 10px 8px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--background);
-      color: var(--text);
-      text-align: center;
-    }
-
-    .set-button {
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 700;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 28px;
-    }
-
-    .control-button {
-      min-width: 126px;
-      padding: 14px 22px;
-      border-radius: 14px;
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    .control-button.primary {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: #10251e;
-    }
-
-    :root[data-theme="light"] .control-button.primary { color: #fff; }
-    .control-button.primary:hover { background: var(--accent-strong); }
-
-    .options {
-      display: flex;
-      justify-content: center;
-      margin-top: 24px;
-    }
-
-    .alarm-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      color: var(--muted);
-      font-size: 14px;
+      min-height: 43px;
+      margin: 9px 0 0;
+      border: 1px dashed #b8c9bc;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--green);
       cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
     }
-
-    .alarm-toggle input { width: 17px; height: 17px; accent-color: var(--accent); }
-    .hint { margin: 20px 0 0; color: var(--muted); font-size: 12px; }
-
-    @media (max-width: 520px) {
-      body { padding: 16px 12px; }
-      .app { padding: 24px 18px 30px; border-radius: 20px; }
-      .topbar { margin-bottom: 40px; }
-      .message { margin-bottom: 40px; }
-      .control-button { flex: 1 1 120px; min-width: 0; }
+    .reading-note { margin: 22px 0 0; padding: 12px 13px; border-radius: 13px; background: var(--gold-soft); color: #6d5824; font-size: 11px; line-height: 1.7; }
+    dialog {
+      width: min(calc(100% - 28px), 440px);
+      max-height: min(84vh, 760px);
+      padding: 0;
+      overflow: auto;
+      border: 0;
+      border-radius: 22px;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 22px 80px rgb(0 0 0 / 25%);
     }
-
+    dialog::backdrop { background: rgb(21 34 29 / 48%); backdrop-filter: blur(2px); }
+    .dialog-content { padding: 22px; }
+    .dialog-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+    .dialog-heading h2 { margin: 0; font-size: 18px; }
+    .close-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 23px; }
+    .form-field { display: grid; gap: 7px; margin: 13px 0; }
+    .form-field label, .field-label { color: #52635a; font-size: 12px; font-weight: 700; }
+    .form-field input, .form-field select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #dfe6de;
+      border-radius: 12px;
+      background: #fbfcfa;
+      color: var(--ink);
+      font-size: 16px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .primary-button {
+      display: inline-flex;
+      min-height: 47px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--green);
+      color: white;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .form-submit { width: 100%; margin-top: 5px; }
+    .form-error { min-height: 18px; margin: 4px 0; color: var(--red); font-size: 12px; }
+    .settings-list { display: grid; gap: 9px; }
+    .settings-button {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      text-align: left;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .privacy-note { margin-top: 15px; padding: 11px; border-radius: 12px; background: var(--green-soft); color: #345b44; font-size: 11px; line-height: 1.7; }
+    .help-copy { color: #596961; font-size: 12px; line-height: 1.8; }
+    .help-copy ol { padding-left: 20px; }
+    .toast {
+      position: fixed;
+      z-index: 5;
+      right: 16px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: 16px;
+      width: fit-content;
+      max-width: calc(100% - 32px);
+      margin: 0 auto;
+      padding: 11px 15px;
+      border-radius: 13px;
+      background: #263c31;
+      color: white;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 420px) {
+      body { padding-right: 14px; padding-left: 14px; }
+      .topbar { padding-top: 17px; }
+      .cash-card { padding: 21px 19px 18px; }
+      .item-row { gap: 8px; padding: 13px 11px; }
+      .item-side { min-width: 92px; }
+    }
+    @media (max-width: 340px) {
+      .month-picker { width: 128px; }
+      .month-hint { display: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-  <main class="app" id="app">
+  <div class="shell">
     <header class="topbar">
-      <p class="brand">BREAK TIMER</p>
-      <button class="theme-button" id="themeButton" type="button" aria-label="ライトテーマに切り替え">☀️ ライト</button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">⌂</span>
+        <div>
+          <p class="brand-name">家計の出金・積立表</p>
+          <p class="brand-caption">口座・引落・カード・積立を管理</p>
+        </div>
+      </div>
+      <button class="icon-button" id="settingsButton" type="button" aria-label="設定とデータの管理">⚙</button>
     </header>
 
-    <section aria-label="休憩タイマー">
-      <h1 class="title editable" contenteditable="true" spellcheck="false" data-placeholder="タイトルを入力">休憩中です</h1>
-      <p class="message editable" id="message" contenteditable="true" spellcheck="false" data-placeholder="メッセージを入力">まもなく再開します</p>
-
-      <p class="timer" id="timer" role="timer" aria-live="off">10:00</p>
-      <div class="progress-track" id="progressTrack" role="progressbar" aria-label="残り時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-      <div class="timer-caption" id="timerCaption">残り時間</div>
-
-      <div class="presets" aria-label="時間プリセット">
-        <button class="preset" type="button" data-seconds="600" aria-pressed="true">10分</button>
-        <button class="preset" type="button" data-seconds="900" aria-pressed="false">15分</button>
-        <button class="preset" type="button" data-seconds="1800" aria-pressed="false">30分</button>
-        <button class="preset" type="button" data-seconds="2700" aria-pressed="false">45分</button>
-        <button class="preset" type="button" data-seconds="3600" aria-pressed="false">60分</button>
+    <main>
+      <div class="month-row">
+        <button class="month-arrow" id="previousMonth" type="button" aria-label="前の月">‹</button>
+        <label class="sr-only" for="monthPicker">表示する月</label>
+        <input class="month-picker" id="monthPicker" type="month">
+        <button class="month-arrow" id="nextMonth" type="button" aria-label="次の月">›</button>
+        <span class="month-hint">月の出金計画</span>
       </div>
 
-      <form class="custom-time" id="customTimeForm">
-        <label for="minutesInput">分</label>
-        <input class="time-input" id="minutesInput" type="number" min="0" max="999" value="10" inputmode="numeric" aria-label="分">
-        <label for="secondsInput">秒</label>
-        <input class="time-input" id="secondsInput" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="秒">
-        <button class="set-button" type="submit">時間をセット</button>
-      </form>
+      <section class="cash-card" aria-label="今月の出金">
+        <p class="cash-label">今月の出金予定</p>
+        <div class="cash-row">
+          <p class="cash-value" id="withdrawalAmount">未設定</p>
+          <button class="edit-cash" id="editMonthButton" type="button">金額を編集</button>
+        </div>
+        <p class="cash-source" id="withdrawalSource">出金元：未設定</p>
+      </section>
 
-      <div class="controls">
-        <button class="control-button primary" id="startButton" type="button">スタート</button>
-        <button class="control-button" id="pauseButton" type="button">一時停止</button>
-        <button class="control-button" id="resetButton" type="button">リセット</button>
+      <section class="account-card" aria-label="銀行口座の積立">
+        <div class="account-head">
+          <div>
+            <p class="account-label">毎月の金額・口座残高</p>
+            <p class="account-name" id="bankName"></p>
+          </div>
+          <button class="account-edit" id="editAccountButton" type="button">編集</button>
+        </div>
+        <div class="account-values">
+          <div class="account-value">
+            <p class="account-value-label">毎月の金額</p>
+            <p class="account-value-amount" id="bankMonthlyAmount"></p>
+          </div>
+          <div class="account-value">
+            <p class="account-value-label">口座残高</p>
+            <p class="account-value-amount" id="bankBalance"></p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="sheetItemsHeading">
+        <div class="section-heading" style="margin-top: 24px">
+          <h2 id="sheetItemsHeading">支払・積立の内訳</h2>
+          <span class="section-caption">紙面の配置ごと</span>
+        </div>
+
+        <section class="group-section" aria-labelledby="leftTopHeading">
+          <div class="section-heading">
+            <h2 id="leftTopHeading">郵便局からの出金・支払項目</h2>
+            <span class="section-caption">紙面左側・上段</span>
+          </div>
+          <div class="group-card" id="leftTopItems"></div>
+          <button class="add-button" type="button" data-add-group="leftTop">＋ この欄に項目を追加</button>
+        </section>
+
+        <section class="group-section" aria-labelledby="leftBottomHeading">
+          <div class="section-heading">
+            <h2 id="leftBottomHeading">アクサ保険・カード</h2>
+            <span class="section-caption">紙面左側・下段</span>
+          </div>
+          <div class="group-card" id="leftBottomItems"></div>
+          <button class="add-button" type="button" data-add-group="leftBottom">＋ この欄に項目を追加</button>
+        </section>
+
+        <section class="group-section" aria-labelledby="rightTopHeading">
+          <div class="section-heading">
+            <h2 id="rightTopHeading">右上の積立</h2>
+            <span class="section-caption">紙面右側・上段</span>
+          </div>
+          <div class="group-card" id="rightTopItems"></div>
+          <button class="add-button" type="button" data-add-group="rightTop">＋ この欄に項目を追加</button>
+        </section>
+
+        <section class="group-section" aria-labelledby="rightMiddleHeading">
+          <div class="section-heading">
+            <h2 id="rightMiddleHeading">共済・車関連積立</h2>
+            <span class="section-caption">紙面右側・中段</span>
+          </div>
+          <div class="group-card" id="rightMiddleItems"></div>
+          <button class="add-button" type="button" data-add-group="rightMiddle">＋ この欄に項目を追加</button>
+        </section>
+
+        <section class="group-section" aria-labelledby="bankHeading">
+          <div class="section-heading">
+            <h2 id="bankHeading">筑波銀行</h2>
+            <span class="section-caption">半年分・ボーナス・貯金</span>
+          </div>
+          <div class="group-card" id="bankItems"></div>
+          <button class="add-button" type="button" data-add-group="bank">＋ この欄に項目を追加</button>
+        </section>
+      </section>
+
+      <p class="reading-note">枠だけで金額の記入がない欄は「未記入」としています。読み取りが不確かな項目名・支払日・金額は、行の「編集」から修正できます。</p>
+    </main>
+  </div>
+
+  <dialog id="itemDialog" aria-labelledby="itemDialogTitle">
+    <form class="dialog-content" id="itemForm" novalidate>
+      <div class="dialog-heading">
+        <h2 id="itemDialogTitle">項目を編集</h2>
+        <button class="close-button" type="button" data-close="itemDialog" aria-label="閉じる">×</button>
       </div>
-
-      <div class="options">
-        <label class="alarm-toggle">
-          <input id="alarmToggle" type="checkbox">
-          終了時にアラームを鳴らす
+      <label class="form-field">
+        <span class="field-label">区分</span>
+        <select id="itemGroup" required>
+          <option value="leftTop">郵便局からの出金・支払項目</option>
+          <option value="leftBottom">アクサ保険・PayPay・ENEOS・セゾン</option>
+          <option value="rightTop">アクサ保険積立・自転車・定期</option>
+          <option value="rightMiddle">共済・車関連積立</option>
+          <option value="bank">筑波銀行・ボーナス・貯金</option>
+        </select>
+      </label>
+      <label class="form-field">
+        <span class="field-label">項目名</span>
+        <input id="itemName" type="text" maxlength="80" required>
+      </label>
+      <div class="form-grid">
+        <label class="form-field">
+          <span class="field-label">金額（空欄可）</span>
+          <input id="itemAmount" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="金額未記入">
+        </label>
+        <label class="form-field">
+          <span class="field-label">支払日・期間</span>
+          <input id="itemDue" type="text" maxlength="40" placeholder="例：9/28払">
         </label>
       </div>
-    </section>
-    <p class="hint">タイトルとメッセージはクリックして編集できます</p>
-  </main>
+      <label class="form-field">
+        <span class="field-label">メモ</span>
+        <input id="itemNote" type="text" maxlength="120" placeholder="補足があれば入力">
+      </label>
+      <p class="form-error" id="itemError" role="alert"></p>
+      <button class="primary-button form-submit" type="submit">保存</button>
+    </form>
+  </dialog>
+
+  <dialog id="monthDialog" aria-labelledby="monthDialogTitle">
+    <form class="dialog-content" id="monthForm" novalidate>
+      <div class="dialog-heading">
+        <h2 id="monthDialogTitle">今月の出金予定</h2>
+        <button class="close-button" type="button" data-close="monthDialog" aria-label="閉じる">×</button>
+      </div>
+      <label class="form-field">
+        <span class="field-label">出金元</span>
+        <input id="sourceInput" type="text" maxlength="60" placeholder="例：郵便局">
+      </label>
+      <label class="form-field">
+        <span class="field-label">出金額（円）</span>
+        <input id="withdrawalInput" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="金額未設定">
+      </label>
+      <p class="form-error" id="monthError" role="alert"></p>
+      <button class="primary-button form-submit" type="submit">保存</button>
+    </form>
+  </dialog>
+
+  <dialog id="accountDialog" aria-labelledby="accountDialogTitle">
+    <form class="dialog-content" id="accountForm" novalidate>
+      <div class="dialog-heading">
+        <h2 id="accountDialogTitle">口座情報を編集</h2>
+        <button class="close-button" type="button" data-close="accountDialog" aria-label="閉じる">×</button>
+      </div>
+      <label class="form-field">
+        <span class="field-label">銀行・口座名</span>
+        <input id="accountNameInput" type="text" maxlength="80" required>
+      </label>
+      <div class="form-grid">
+        <label class="form-field">
+          <span class="field-label">毎月の金額（円）</span>
+          <input id="accountMonthlyInput" type="number" min="0" max="100000000" step="1" inputmode="numeric">
+        </label>
+        <label class="form-field">
+          <span class="field-label">口座残高（円・空欄可）</span>
+          <input id="accountBalanceInput" type="number" min="0" max="100000000" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <p class="form-error" id="accountError" role="alert"></p>
+      <button class="primary-button form-submit" type="submit">保存</button>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsHeading">
+    <div class="dialog-content">
+      <div class="dialog-heading">
+        <h2 id="settingsHeading">設定・データ管理</h2>
+        <button class="close-button" type="button" data-close="settingsDialog" aria-label="閉じる">×</button>
+      </div>
+      <div class="settings-list">
+        <button class="settings-button" id="installHelpButton" type="button">📲　iPhoneのホーム画面に追加</button>
+        <button class="settings-button" id="exportJsonButton" type="button">💾　バックアップを書き出す（JSON）</button>
+        <button class="settings-button" id="importJsonButton" type="button">📂　バックアップを読み込む</button>
+        <button class="settings-button" id="exportCsvButton" type="button">📄　支払予定をCSV出力</button>
+        <input class="sr-only" id="importFile" type="file" accept=".json,application/json">
+      </div>
+      <p class="privacy-note">予定表はこの端末のブラウザ内に保存されます。端末変更やブラウザのデータ削除に備え、定期的にバックアップしてください。</p>
+    </div>
+  </dialog>
+
+  <dialog id="installDialog" aria-labelledby="installHeading">
+    <div class="dialog-content">
+      <div class="dialog-heading">
+        <h2 id="installHeading">iPhoneに追加する</h2>
+        <button class="close-button" type="button" data-close="installDialog" aria-label="閉じる">×</button>
+      </div>
+      <div class="help-copy">
+        <p>Safariで公開URLを開き、「共有」→「ホーム画面に追加」→「追加」の順に操作してください。</p>
+        <p>最初にオンラインで一度開くと、オフラインでも利用できます。App Store向けの署名済み .ipa は、Appleの証明書とMac上のXcodeが必要なため、このプロジェクトからは生成できません。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <p class="toast" id="toast" role="status" hidden></p>
 
   <script>
     (() => {
-      const app = document.getElementById("app");
-      const timer = document.getElementById("timer");
-      const message = document.getElementById("message");
-      const progressTrack = document.getElementById("progressTrack");
-      const progressFill = document.getElementById("progressFill");
-      const timerCaption = document.getElementById("timerCaption");
-      const minutesInput = document.getElementById("minutesInput");
-      const secondsInput = document.getElementById("secondsInput");
-      const alarmToggle = document.getElementById("alarmToggle");
-      const presets = [...document.querySelectorAll(".preset")];
+      "use strict";
 
-      let totalSeconds = 600;
-      let remainingSeconds = totalSeconds;
-      let endTime = null;
-      let intervalId = null;
-      let finished = false;
-      let audioContext = null;
+      const STORAGE_KEY = "kurashi-household-sheet-v1";
+      const GROUPS = {
+        leftTop: { title: "郵便局からの出金・支払項目", container: "#leftTopItems" },
+        leftBottom: { title: "アクサ保険・PayPay・ENEOS・セゾン", container: "#leftBottomItems" },
+        rightTop: { title: "アクサ保険積立・自転車・定期", container: "#rightTopItems" },
+        rightMiddle: { title: "共済・車関連積立", container: "#rightMiddleItems" },
+        bank: { title: "筑波銀行", container: "#bankItems" }
+      };
+      const DEFAULT_ITEMS = [
+        { id: "fire-home", group: "leftTop", name: "火災保険・家財保険", amount: 29260, due: "9/28払", note: "" },
+        { id: "nhk", group: "leftTop", name: "NHK受信料", amount: 11586, due: "4/26払", note: "" },
+        { id: "axa-cancer-a", group: "leftTop", name: "アクサ保険（ガン保険）", amount: 34802, due: "4/27払", note: "" },
+        { id: "axa-hospital", group: "leftTop", name: "アクサ保険（入院・給付定期払積立型）", amount: 108650, due: "1/27払", note: "" },
+        { id: "view-card", group: "leftTop", name: "ビューカード", amount: 30000, due: "", note: "" },
+        { id: "life-card", group: "leftTop", name: "ライフカード", amount: 10000, due: "", note: "" },
+        { id: "axa-cancer-b", group: "leftBottom", name: "アクサ保険（ガン保険）", amount: 24110, due: "8/27払", note: "" },
+        { id: "axa-care", group: "leftBottom", name: "アクサ保険（入院保険）", amount: 25360, due: "12/27払", note: "" },
+        { id: "paypay-card", group: "leftBottom", name: "PayPayカード", amount: null, due: "", note: "" },
+        { id: "eneos-card", group: "leftBottom", name: "ENEOSカード（スタンド）", amount: null, due: "", note: "" },
+        { id: "saison-card", group: "leftBottom", name: "セゾンカード", amount: null, due: "", note: "" },
+        { id: "axa-savings", group: "rightTop", name: "アクサ保険積立", amount: 30000, due: "", note: "" },
+        { id: "bicycle-season", group: "rightTop", name: "自転車・定期", amount: null, due: "", note: "金額未記入。" },
+        { id: "coop-mutual-aid", group: "rightMiddle", name: "COOP共済", amount: 6000, due: "", note: "" },
+        { id: "vehicle-savings", group: "rightMiddle", name: "車関連積立", amount: 21000, due: "3・6・9・12月払", note: "" },
+        { id: "tsukuba-bank", group: "bank", name: "筑波銀行（R6年4月〜）", amount: 60000, due: "半年分", note: "" },
+        { id: "bonus", group: "bank", name: "ボーナス", amount: null, due: "", note: "金額未記入。" },
+        { id: "savings", group: "bank", name: "貯金", amount: null, due: "", note: "金額未記入。" }
+      ];
+      const $ = (selector) => document.querySelector(selector);
+      const monthPicker = $("#monthPicker");
+      const itemDialog = $("#itemDialog");
+      const itemForm = $("#itemForm");
+      let data;
+      let editingItemId = null;
+      let toastTimeout = null;
 
-      function formatTime(seconds) {
-        const minutes = Math.floor(seconds / 60);
-        const remainder = seconds % 60;
-        return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+      function currentMonth() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
       }
 
-      function updateDisplay() {
-        const minutes = Math.floor(remainingSeconds / 60);
-        const seconds = remainingSeconds % 60;
-        timer.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-        const percentage = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
-        progressFill.style.width = `${percentage}%`;
-        progressTrack.setAttribute("aria-valuenow", String(Math.round(percentage)));
-        timer.classList.toggle("urgent", remainingSeconds > 0 && remainingSeconds < 60);
-        progressFill.classList.toggle("urgent", remainingSeconds > 0 && remainingSeconds < 60);
+      function blankMonthPlan() {
+        return { source: "郵便局", withdrawal: null };
       }
 
-      function playAlarm() {
-        if (!alarmToggle.checked || audioContext === null) return;
-        [0, 0.28, 0.56].forEach((delay) => {
-          const oscillator = audioContext.createOscillator();
-          const gain = audioContext.createGain();
-          const startAt = audioContext.currentTime + delay;
-          oscillator.type = "sine";
-          oscillator.frequency.value = 660;
-          gain.gain.setValueAtTime(0.0001, startAt);
-          gain.gain.exponentialRampToValueAtTime(0.12, startAt + 0.025);
-          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.2);
-          oscillator.connect(gain);
-          gain.connect(audioContext.destination);
-          oscillator.start(startAt);
-          oscillator.stop(startAt + 0.21);
+      function createInitialData() {
+        return {
+          items: DEFAULT_ITEMS.map((item) => ({ ...item })),
+          months: {
+            [currentMonth()]: { source: "郵便局", withdrawal: 450000 }
+          },
+          account: {
+            name: "淑子 イオン銀行（イオンカード3206）",
+            monthlyAmount: 90000,
+            balance: null
+          }
+        };
+      }
+
+      function validAmount(amount, allowEmpty) {
+        return (allowEmpty && amount === null) ||
+          (Number.isSafeInteger(amount) && amount >= 0 && amount <= 100000000);
+      }
+
+      function validItem(item) {
+        return item && typeof item.id === "string" && item.id.length > 0 &&
+          (Object.prototype.hasOwnProperty.call(GROUPS, item.group) || item.group === "annualBills") &&
+          typeof item.name === "string" && item.name.length > 0 && item.name.length <= 80 &&
+          validAmount(item.amount, true) &&
+          typeof item.due === "string" && item.due.length <= 40 &&
+          typeof item.note === "string" && item.note.length <= 120;
+      }
+
+      function validData(value) {
+        if (!value || !Array.isArray(value.items) || !value.items.every(validItem) ||
+            !value.months || typeof value.months !== "object" || !value.account) return false;
+        const account = value.account;
+        if (typeof account.name !== "string" || account.name.length > 80 ||
+            !validAmount(account.monthlyAmount, false) || !validAmount(account.balance, true)) return false;
+        return Object.keys(value.months).every((month) => {
+          const plan = value.months[month];
+          return /^\d{4}-\d{2}$/.test(month) && plan &&
+            typeof plan.source === "string" && plan.source.length <= 60 &&
+            (plan.withdrawal === null || validAmount(plan.withdrawal, false));
         });
       }
 
-      function prepareAudio() {
-        if (!alarmToggle.checked) return;
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        if (audioContext === null || audioContext.state === "closed") {
-          audioContext = new AudioContext();
-        }
-        if (audioContext.state === "suspended") {
-          audioContext.resume().catch((error) => {
-            console.error("アラーム音を再生できませんでした。", error);
-          });
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        window.clearTimeout(toastTimeout);
+        toastTimeout = window.setTimeout(() => { toast.hidden = true; }, 3200);
+      }
+
+      function loadData() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === null) return createInitialData();
+          const parsed = JSON.parse(saved);
+          if (!validData(parsed)) throw new Error("予定表バックアップの形式が正しくありません。");
+          const migrated = migrateSavedData(parsed);
+          if (migrated.changed) {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated.data));
+            } catch (error) {
+              console.error("修正した初期値を保存できませんでした。", error);
+              showToast("初期値を更新しましたが、端末への保存に失敗しました。空き容量をご確認ください。");
+            }
+          }
+          return migrated.data;
+        } catch (error) {
+          console.error("家計予定表を読み込めませんでした。", error);
+          showToast("保存データを読み込めません。初期項目を表示します。");
+          return createInitialData();
         }
       }
 
-      function finishTimer() {
-        window.clearInterval(intervalId);
-        intervalId = null;
-        endTime = null;
-        remainingSeconds = 0;
-        finished = true;
-        app.classList.add("finished");
-        timerCaption.textContent = "休憩終了";
-        message.textContent = "再開の時間です";
-        updateDisplay();
-        playAlarm();
+      function migrateSavedData(saved) {
+        const migrated = {
+          ...saved,
+          items: saved.items.map((item) => ({ ...item })),
+          account: { ...saved.account }
+        };
+        let changed = false;
+        migrated.items.forEach((item) => {
+          if (item.group === "annualBills") {
+            item.group = "leftTop";
+            changed = true;
+          }
+        });
+        const updateDefaultField = (id, field, previousValue, nextValue) => {
+          const item = migrated.items.find((entry) => entry.id === id);
+          if (item && item[field] === previousValue) {
+            item[field] = nextValue;
+            changed = true;
+          }
+        };
+        updateDefaultField("axa-hospital", "due", "1月払（要確認）", "1/27払");
+        updateDefaultField("axa-hospital", "note", "紙面の金額と枠内小計の差を確認してください。", "");
+        updateDefaultField("view-card", "amount", 75969, 30000);
+        updateDefaultField("axa-care", "name", "アクサ保険（介護保険）", "アクサ保険（入院保険）");
+        updateDefaultField("axa-care", "due", "1月払（要確認）", "12/27払");
+        updateDefaultField("axa-care", "note", "保険名・支払月の読み取りを確認してください。", "");
+        updateDefaultField("paypay-card", "amount", 31537, null);
+        updateDefaultField("eneos-card", "amount", 23157, null);
+        updateDefaultField("saison-card", "note", "紙面に金額の記入なし。下段の枠内計と要照合。", "");
+        if (migrated.account.balance === 55626) {
+          migrated.account.balance = null;
+          changed = true;
+        }
+
+        const oldPostalSavings = migrated.items.find((item) => item.id === "postal-savings");
+        if (oldPostalSavings && oldPostalSavings.name === "積立内訳（coop・淑子・雄月）" &&
+            oldPostalSavings.amount === 6000 && oldPostalSavings.due === "2027/1/6（要確認）" &&
+            oldPostalSavings.note === "明細：coop 1,160円・淑子 2,100円・雄月 1,000円（計4,260円）。枠内の6,000円との差は1,740円です。") {
+          const index = migrated.items.indexOf(oldPostalSavings);
+          migrated.items.splice(index, 1, ...DEFAULT_ITEMS
+            .filter((item) => item.group === "rightMiddle")
+            .map((item) => ({ ...item })));
+          changed = true;
+        }
+        return { data: migrated, changed };
       }
 
-      function tick() {
-        if (endTime === null) return;
-        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
-        if (remainingSeconds === 0) {
-          finishTimer();
+      function saveData(previous) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          return true;
+        } catch (error) {
+          console.error("家計予定表を保存できませんでした。", error);
+          data = previous;
+          render();
+          showToast("保存できませんでした。端末の空き容量をご確認ください。");
+          return false;
+        }
+      }
+
+      function formatYen(amount) {
+        return `¥${new Intl.NumberFormat("ja-JP").format(amount)}`;
+      }
+
+      function totalForGroup(group) {
+        return data.items.filter((item) => item.group === group && item.amount !== null)
+          .reduce((sum, item) => sum + item.amount, 0);
+      }
+
+      function makeElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function renderGroup(group) {
+        const config = GROUPS[group];
+        const container = $(config.container);
+        const items = data.items.filter((item) => item.group === group);
+        container.replaceChildren();
+        const total = makeElement("div", "group-total");
+        total.append(makeElement("span", "", `${items.length}項目`));
+        const sums = makeElement("div", "group-sums");
+        const calculated = makeElement("span", "", "登録額計");
+        calculated.append(makeElement("strong", "", formatYen(totalForGroup(group))));
+        sums.append(calculated);
+        total.append(sums);
+        container.append(total);
+
+        if (!items.length) {
+          container.append(makeElement("p", "empty-state", "項目がありません。下のボタンから追加できます。"));
           return;
         }
-        updateDisplay();
-      }
 
-      function stopTimer() {
-        if (intervalId !== null) window.clearInterval(intervalId);
-        intervalId = null;
-        endTime = null;
-      }
-
-      function setDuration(seconds) {
-        stopTimer();
-        totalSeconds = seconds;
-        remainingSeconds = seconds;
-        finished = false;
-        app.classList.remove("finished");
-        timerCaption.textContent = "残り時間";
-        message.textContent = message.dataset.previousText || "まもなく再開します";
-        updateDisplay();
-        presets.forEach((preset) => {
-          preset.setAttribute("aria-pressed", String(Number(preset.dataset.seconds) === seconds));
+        items.forEach((item) => {
+          const row = makeElement("article", "item-row");
+          const main = makeElement("div", "");
+          main.append(makeElement("p", "item-name", item.name));
+          const meta = [];
+          if (item.due) meta.push(item.due);
+          if (item.note) meta.push(item.note);
+          main.append(makeElement("p", "item-meta", meta.length ? meta.join(" ・ ") : "支払日・メモ未登録"));
+          const side = makeElement("div", "item-side");
+          side.append(makeElement("p", `item-amount${item.amount === null ? " unset" : ""}`,
+            item.amount === null ? "未記入" : formatYen(item.amount)));
+          const actions = makeElement("div", "item-actions");
+          const edit = makeElement("button", "item-action", "編集");
+          edit.type = "button";
+          edit.setAttribute("aria-label", `${item.name}を編集`);
+          edit.addEventListener("click", () => openItemDialog(item));
+          const remove = makeElement("button", "item-action delete", "削除");
+          remove.type = "button";
+          remove.setAttribute("aria-label", `${item.name}を削除`);
+          remove.addEventListener("click", () => deleteItem(item.id));
+          actions.append(edit, remove);
+          side.append(actions);
+          row.append(main, side);
+          container.append(row);
         });
-        minutesInput.value = String(Math.floor(seconds / 60));
-        secondsInput.value = String(seconds % 60);
       }
 
-      document.getElementById("startButton").addEventListener("click", () => {
-        if (endTime !== null || remainingSeconds === 0) return;
-        if (finished) return;
-        prepareAudio();
-        endTime = Date.now() + remainingSeconds * 1000;
-        intervalId = window.setInterval(tick, 200);
-        tick();
+      function monthPlan() {
+        return data.months[monthPicker.value] || blankMonthPlan();
+      }
+
+      function render() {
+        const plan = monthPlan();
+        $("#withdrawalAmount").textContent = plan.withdrawal === null ? "未設定" : formatYen(plan.withdrawal);
+        $("#withdrawalSource").textContent = plan.source ? `出金元：${plan.source}から` : "出金元：未設定";
+        $("#bankName").textContent = data.account.name;
+        $("#bankMonthlyAmount").textContent = formatYen(data.account.monthlyAmount);
+        $("#bankBalance").textContent = data.account.balance === null ? "未記入" : formatYen(data.account.balance);
+        Object.keys(GROUPS).forEach(renderGroup);
+      }
+
+      function openItemDialog(item, group) {
+        editingItemId = item ? item.id : null;
+        itemForm.reset();
+        $("#itemDialogTitle").textContent = item ? "項目を編集" : "項目を追加";
+        $("#itemGroup").value = item ? item.group : group;
+        $("#itemName").value = item ? item.name : "";
+        $("#itemAmount").value = item && item.amount !== null ? String(item.amount) : "";
+        $("#itemDue").value = item ? item.due : "";
+        $("#itemNote").value = item ? item.note : "";
+        $("#itemError").textContent = "";
+        itemDialog.showModal();
+        $("#itemName").focus();
+      }
+
+      function deleteItem(id) {
+        const item = data.items.find((candidate) => candidate.id === id);
+        if (!item || !window.confirm(`「${item.name}」を予定表から削除しますか？`)) return;
+        const previous = data;
+        data = { ...data, items: data.items.filter((candidate) => candidate.id !== id) };
+        if (saveData(previous)) {
+          render();
+          showToast("項目を削除しました。");
+        }
+      }
+
+      function downloadFile(name, content, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = name;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function csvCell(value) {
+        const text = String(value);
+        const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+        return `"${safeText.replace(/"/g, '""')}"`;
+      }
+
+      function exportCsv() {
+        const plan = monthPlan();
+        const rows = [
+          ["区分", "項目", "金額", "支払日・期間", "メモ"],
+          ["今月の出金", plan.source ? `${plan.source}から` : "", plan.withdrawal === null ? "" : plan.withdrawal, "", ""],
+          ["口座", data.account.name, data.account.monthlyAmount, "毎月の金額", data.account.balance === null ? "残高未記入" : `残高 ${data.account.balance}円`],
+          ...data.items.map((item) => [GROUPS[item.group].title, item.name, item.amount === null ? "" : item.amount, item.due, item.note])
+        ];
+        const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
+        downloadFile(`kakei-yotei-${monthPicker.value}.csv`, csv, "text/csv;charset=utf-8");
+        showToast("支払予定をCSV出力しました。");
+      }
+
+      function exportBackup() {
+        const date = new Date().toISOString().slice(0, 10);
+        downloadFile(`kakei-yotei-backup-${date}.json`, `${JSON.stringify(data, null, 2)}\n`, "application/json;charset=utf-8");
+        showToast("バックアップを書き出しました。");
+      }
+
+      function parseBackup(text) {
+        const parsed = JSON.parse(text);
+        if (!validData(parsed)) throw new Error("予定表バックアップの形式が正しくありません。");
+        return migrateSavedData(parsed).data;
+      }
+
+      data = loadData();
+      monthPicker.value = currentMonth();
+      render();
+
+      $("#previousMonth").addEventListener("click", () => {
+        const month = new Date(`${monthPicker.value}-15T12:00:00`);
+        month.setMonth(month.getMonth() - 1);
+        monthPicker.value = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+        render();
+      });
+      $("#nextMonth").addEventListener("click", () => {
+        const month = new Date(`${monthPicker.value}-15T12:00:00`);
+        month.setMonth(month.getMonth() + 1);
+        monthPicker.value = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+        render();
+      });
+      monthPicker.addEventListener("change", render);
+
+      document.querySelectorAll("[data-add-group]").forEach((button) => {
+        button.addEventListener("click", () => openItemDialog(null, button.dataset.addGroup));
+      });
+      document.querySelectorAll("[data-close]").forEach((button) => {
+        button.addEventListener("click", () => document.getElementById(button.dataset.close).close());
+      });
+      [itemDialog, $("#monthDialog"), $("#accountDialog"), $("#settingsDialog"), $("#installDialog")].forEach((dialog) => {
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
       });
 
-      alarmToggle.addEventListener("change", prepareAudio);
-
-      document.getElementById("pauseButton").addEventListener("click", () => {
-        if (endTime === null) return;
-        tick();
-        stopTimer();
-      });
-
-      document.getElementById("resetButton").addEventListener("click", () => setDuration(totalSeconds));
-
-      presets.forEach((preset) => {
-        preset.addEventListener("click", () => setDuration(Number(preset.dataset.seconds)));
-      });
-
-      document.getElementById("customTimeForm").addEventListener("submit", (event) => {
+      itemForm.addEventListener("submit", (event) => {
         event.preventDefault();
-        const minutes = Number(minutesInput.value);
-        const seconds = Number(secondsInput.value);
-        if (!Number.isInteger(minutes) || minutes < 0 || minutes > 999 ||
-            !Number.isInteger(seconds) || seconds < 0 || seconds > 59 ||
-            minutes * 60 + seconds === 0) {
-          (minutes * 60 + seconds === 0 ? minutesInput : secondsInput).focus();
+        const name = $("#itemName").value.trim();
+        const amountText = $("#itemAmount").value.trim();
+        const amount = amountText === "" ? null : Number(amountText);
+        if (!name) {
+          $("#itemError").textContent = "項目名を入力してください。";
+          $("#itemName").focus();
           return;
         }
-        setDuration(minutes * 60 + seconds);
+        if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0 || amount > 100000000)) {
+          $("#itemError").textContent = "金額は0円から1億円までの整数で入力してください。";
+          $("#itemAmount").focus();
+          return;
+        }
+        const item = {
+          id: editingItemId || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`),
+          group: $("#itemGroup").value,
+          name,
+          amount,
+          due: $("#itemDue").value.trim(),
+          note: $("#itemNote").value.trim()
+        };
+        const previous = data;
+        data = {
+          ...data,
+          items: editingItemId
+            ? data.items.map((entry) => entry.id === editingItemId ? item : entry)
+            : [...data.items, item]
+        };
+        if (saveData(previous)) {
+          itemDialog.close();
+          render();
+          showToast(editingItemId ? "項目を更新しました。" : "項目を追加しました。");
+        }
       });
 
-      message.addEventListener("input", () => {
-        if (!finished) message.dataset.previousText = message.textContent;
+      $("#editMonthButton").addEventListener("click", () => {
+        const plan = monthPlan();
+        $("#sourceInput").value = plan.source;
+        $("#withdrawalInput").value = plan.withdrawal === null ? "" : String(plan.withdrawal);
+        $("#monthError").textContent = "";
+        $("#monthDialog").showModal();
       });
-      message.dataset.previousText = message.textContent;
-
-      const themeButton = document.getElementById("themeButton");
-      themeButton.addEventListener("click", () => {
-        const isLight = document.documentElement.dataset.theme !== "light";
-        document.documentElement.dataset.theme = isLight ? "light" : "dark";
-        themeButton.textContent = isLight ? "🌙 ダーク" : "☀️ ライト";
-        themeButton.setAttribute("aria-label", isLight ? "ダークテーマに切り替え" : "ライトテーマに切り替え");
+      $("#monthForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const source = $("#sourceInput").value.trim();
+        const value = $("#withdrawalInput").value.trim();
+        const withdrawal = value === "" ? null : Number(value);
+        if (withdrawal !== null && (!Number.isSafeInteger(withdrawal) || withdrawal < 0 || withdrawal > 100000000)) {
+          $("#monthError").textContent = "金額は0円から1億円までの整数で入力してください。";
+          $("#withdrawalInput").focus();
+          return;
+        }
+        const previous = data;
+        data = { ...data, months: { ...data.months, [monthPicker.value]: { source, withdrawal } } };
+        if (saveData(previous)) {
+          $("#monthDialog").close();
+          render();
+          showToast("今月の出金予定を保存しました。");
+        }
       });
 
-      updateDisplay();
+      $("#editAccountButton").addEventListener("click", () => {
+        $("#accountNameInput").value = data.account.name;
+        $("#accountMonthlyInput").value = String(data.account.monthlyAmount);
+        $("#accountBalanceInput").value = data.account.balance === null ? "" : String(data.account.balance);
+        $("#accountError").textContent = "";
+        $("#accountDialog").showModal();
+      });
+      $("#accountForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("#accountNameInput").value.trim();
+        const monthlyAmount = Number($("#accountMonthlyInput").value);
+        const balanceText = $("#accountBalanceInput").value.trim();
+        const balance = balanceText === "" ? null : Number(balanceText);
+        if (!name || !Number.isSafeInteger(monthlyAmount) || monthlyAmount < 0 ||
+            (balance !== null && (!Number.isSafeInteger(balance) || balance < 0 || balance > 100000000)) ||
+            monthlyAmount > 100000000) {
+          $("#accountError").textContent = "口座名と、毎月の金額（0円から1億円）を入力してください。残高は空欄でも保存できます。";
+          return;
+        }
+        const previous = data;
+        data = { ...data, account: { name, monthlyAmount, balance } };
+        if (saveData(previous)) {
+          $("#accountDialog").close();
+          render();
+          showToast("口座情報を保存しました。");
+        }
+      });
+
+      $("#settingsButton").addEventListener("click", () => $("#settingsDialog").showModal());
+      $("#installHelpButton").addEventListener("click", () => {
+        $("#settingsDialog").close();
+        $("#installDialog").showModal();
+      });
+      $("#exportJsonButton").addEventListener("click", exportBackup);
+      $("#exportCsvButton").addEventListener("click", exportCsv);
+      $("#importJsonButton").addEventListener("click", () => $("#importFile").click());
+      $("#importFile").addEventListener("change", async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          const imported = parseBackup(await file.text());
+          if (!window.confirm("現在の予定表を、選択したバックアップの内容に置き換えますか？")) return;
+          const previous = data;
+          data = imported;
+          if (saveData(previous)) {
+            render();
+            showToast("バックアップを読み込みました。");
+          }
+        } catch (error) {
+          console.error("バックアップを読み込めませんでした。", error);
+          showToast("読み込めませんでした。家計予定表のJSONバックアップを選んでください。");
+        } finally {
+          event.target.value = "";
+        }
+      });
+
+      const localHosts = ["localhost", "127.0.0.1", "[::1]"];
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || localHosts.includes(location.hostname))) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+            .then((registration) => registration.update())
+            .catch((error) => {
+              console.error("オフライン利用の準備に失敗しました。", error);
+            });
+        });
+      }
     })();
   </script>
 </body>
