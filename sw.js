@@ -1,9 +1,11 @@
 "use strict";
 
-const CACHE_NAME = "kurashi-kakeibo-v3";
+const CACHE_NAME = "kurashi-kakeibo-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./kakeibo.html",
+  "./timer.html",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-180.png",
@@ -40,7 +42,8 @@ self.addEventListener("fetch", (event) => {
         return caches.open(CACHE_NAME)
           .then((cache) => cache.put(request, response.clone()))
           .then(() => response);
-      }).catch(() => caches.match("./index.html"))
+      }).catch(() => caches.match(request, { ignoreSearch: true })
+        .then((cached) => cached || caches.match("./index.html")))
     );
     return;
   }

@@ -7,7 +7,7 @@
   <meta name="description" content="口座ごとの引落、保険、カード支払い、積立を管理する家計予定表。">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="家計予定表">
+  <meta name="apple-mobile-web-app-title" content="家計簿・タイマー">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -45,6 +45,23 @@
       outline-offset: 2px;
     }
     .shell { width: min(100%, 760px); margin: 0 auto; }
+    .app-switcher { display: flex; gap: 8px; margin: 0 0 8px; }
+    .app-switcher a {
+      display: flex;
+      min-height: 44px;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .app-switcher a[aria-current="page"] { border-color: var(--green); background: var(--green); color: #fff; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 23px 0 14px; }
     .brand { display: flex; align-items: center; gap: 11px; }
     .brand-mark {
@@ -296,6 +313,11 @@
       </div>
       <button class="icon-button" id="settingsButton" type="button" aria-label="設定とデータの管理">⚙</button>
     </header>
+
+    <nav class="app-switcher" aria-label="アプリ切り替え">
+      <a href="./kakeibo.html" aria-current="page">家計簿</a>
+      <a href="./timer.html">タイマー</a>
+    </nav>
 
     <main>
       <div class="month-row">
