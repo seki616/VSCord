@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="家計簿・タイマー">
+  <meta name="apple-mobile-web-app-title" content="買い物・家計・タイマー">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
@@ -91,7 +91,7 @@
     }
 
     .app-switcher a {
-      min-width: 84px;
+      min-width: 70px;
       padding: 9px 14px;
       border-radius: 999px;
       color: var(--muted);
@@ -300,6 +300,7 @@
       .app { padding: 24px 18px 30px; border-radius: 20px; }
       .topbar { margin-bottom: 20px; }
       .app-switcher { margin-bottom: 32px; }
+      .app-switcher a { min-width: 64px; padding-right: 10px; padding-left: 10px; font-size: 12px; }
       .message { margin-bottom: 40px; }
       .control-button { flex: 1 1 120px; min-width: 0; }
     }
@@ -317,6 +318,7 @@
     </header>
 
     <nav class="app-switcher" aria-label="アプリ切り替え">
+      <a href="./shopping.html">買い物</a>
       <a href="./kakeibo.html">家計簿</a>
       <a href="./timer.html" aria-current="page">タイマー</a>
     </nav>
