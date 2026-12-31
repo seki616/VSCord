@@ -8,10 +8,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="買い物・家計・タイマー">
+  <script>
+    try {
+      if (localStorage.getItem("kurashi-app-theme-v1") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+        document.querySelector('meta[name="theme-color"]').content = "#111827";
+      }
+    } catch (error) {
+      console.error("テーマ設定を読み込めませんでした。", error);
+    }
+  </script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <title>家計の出金・積立表</title>
+  <title>家計の出金・積立表 Ver.2</title>
   <style>
     :root {
       color-scheme: light;
@@ -26,6 +36,39 @@
       --red-soft: #fbefec;
       --gold-soft: #f6f0df;
       --shadow: 0 12px 40px rgb(34 54 44 / 7%);
+      --group-background: #f9fbf8;
+      --field-label: #52635a;
+      --field-border: #dfe6de;
+      --field-background: #fbfcfa;
+      --note-text: #6d5824;
+      --privacy-text: #345b44;
+      --help-text: #596961;
+      --focus: #78a88f;
+      --unset: #a0aaa4;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #111827;
+      --card: #1b2535;
+      --ink: #f3f5f8;
+      --muted: #aab5c5;
+      --line: #3a4659;
+      --green: #2e7158;
+      --green-soft: #263b36;
+      --red: #ff9c91;
+      --red-soft: #452f34;
+      --gold-soft: #423b2a;
+      --shadow: 0 12px 40px rgb(0 0 0 / 24%);
+      --group-background: #243146;
+      --field-label: #d0d8e2;
+      --field-border: #46536a;
+      --field-background: #111827;
+      --note-text: #f0d99c;
+      --privacy-text: #bfe7ce;
+      --help-text: #c2ccd8;
+      --focus: #73d6b1;
+      --unset: #aab5c5;
     }
 
     * { box-sizing: border-box; }
@@ -41,7 +84,7 @@
     button, input, select { font: inherit; }
     button { color: inherit; }
     button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 3px solid #78a88f;
+      outline: 3px solid var(--focus);
       outline-offset: 2px;
     }
     .shell { width: min(100%, 760px); margin: 0 auto; }
@@ -76,6 +119,29 @@
     }
     .brand-name { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: .03em; }
     .brand-caption { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    .topbar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+    .theme-controls {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--group-background);
+    }
+    .theme-button {
+      min-height: 36px;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .theme-button[aria-pressed="true"] { background: var(--green); color: #fff; }
     .icon-button, .month-arrow, .text-button, .item-action {
       border: 0;
       background: transparent;
@@ -175,7 +241,7 @@
       gap: 10px;
       padding: 10px 15px;
       border-bottom: 1px solid var(--line);
-      background: #f9fbf8;
+      background: var(--group-background);
       color: var(--muted);
       font-size: 10px;
     }
@@ -188,7 +254,7 @@
     .item-meta { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
     .item-side { min-width: 100px; text-align: right; }
     .item-amount { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
-    .item-amount.unset { color: #a0aaa4; font-size: 12px; font-weight: 600; }
+    .item-amount.unset { color: var(--unset); font-size: 12px; font-weight: 600; }
     .item-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
     .item-action { min-height: 36px; padding: 3px 2px 3px 7px; color: var(--green); font-size: 11px; }
     .item-action.delete { color: var(--muted); }
@@ -205,7 +271,7 @@
       font-size: 12px;
       font-weight: 700;
     }
-    .reading-note { margin: 22px 0 0; padding: 12px 13px; border-radius: 13px; background: var(--gold-soft); color: #6d5824; font-size: 11px; line-height: 1.7; }
+    .reading-note { margin: 22px 0 0; padding: 12px 13px; border-radius: 13px; background: var(--gold-soft); color: var(--note-text); font-size: 11px; line-height: 1.7; }
     dialog {
       width: min(calc(100% - 28px), 440px);
       max-height: min(84vh, 760px);
@@ -223,14 +289,14 @@
     .dialog-heading h2 { margin: 0; font-size: 18px; }
     .close-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 23px; }
     .form-field { display: grid; gap: 7px; margin: 13px 0; }
-    .form-field label, .field-label { color: #52635a; font-size: 12px; font-weight: 700; }
+    .form-field label, .field-label { color: var(--field-label); font-size: 12px; font-weight: 700; }
     .form-field input, .form-field select {
       width: 100%;
       min-height: 46px;
       padding: 10px 12px;
-      border: 1px solid #dfe6de;
+      border: 1px solid var(--field-border);
       border-radius: 12px;
-      background: #fbfcfa;
+      background: var(--field-background);
       color: var(--ink);
       font-size: 16px;
     }
@@ -265,8 +331,8 @@
       font-size: 12px;
       font-weight: 650;
     }
-    .privacy-note { margin-top: 15px; padding: 11px; border-radius: 12px; background: var(--green-soft); color: #345b44; font-size: 11px; line-height: 1.7; }
-    .help-copy { color: #596961; font-size: 12px; line-height: 1.8; }
+    .privacy-note { margin-top: 15px; padding: 11px; border-radius: 12px; background: var(--green-soft); color: var(--privacy-text); font-size: 11px; line-height: 1.7; }
+    .help-copy { color: var(--help-text); font-size: 12px; line-height: 1.8; }
     .help-copy ol { padding-left: 20px; }
     .toast {
       position: fixed;
@@ -291,6 +357,14 @@
       .cash-card { padding: 21px 19px 18px; }
       .item-row { gap: 8px; padding: 13px 11px; }
       .item-side { min-width: 92px; }
+      .topbar { gap: 7px; }
+      .brand-mark { width: 36px; height: 36px; flex: 0 0 36px; }
+      .brand { min-width: 0; gap: 8px; }
+      .brand-name { font-size: 13px; line-height: 1.35; }
+      .topbar-actions { gap: 5px; }
+      .theme-controls { gap: 1px; padding: 2px; }
+      .theme-button { min-height: 36px; padding: 6px 5px; font-size: 10px; }
+      .icon-button { width: 42px; height: 42px; }
     }
     @media (max-width: 340px) {
       .month-picker { width: 128px; }
@@ -307,11 +381,17 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">⌂</span>
         <div>
-          <p class="brand-name">家計の出金・積立表</p>
+          <p class="brand-name">家計の出金・積立表 Ver.2</p>
           <p class="brand-caption">口座・引落・カード・積立を管理</p>
         </div>
       </div>
-      <button class="icon-button" id="settingsButton" type="button" aria-label="設定とデータの管理">⚙</button>
+      <div class="topbar-actions">
+        <div class="theme-controls" role="group" aria-label="画面テーマ">
+          <button class="theme-button" type="button" data-theme-choice="light" aria-pressed="true">☀️ ライト</button>
+          <button class="theme-button" type="button" data-theme-choice="dark" aria-pressed="false">🌙 ダーク</button>
+        </div>
+        <button class="icon-button" id="settingsButton" type="button" aria-label="設定とデータの管理">⚙</button>
+      </div>
     </header>
 
     <nav class="app-switcher" aria-label="アプリ切り替え">
@@ -562,6 +642,7 @@
         { id: "savings", group: "bank", name: "貯金", amount: null, due: "", note: "金額未記入。" }
       ];
       const $ = (selector) => document.querySelector(selector);
+      const themeButtons = document.querySelectorAll("[data-theme-choice]");
       const monthPicker = $("#monthPicker");
       const itemDialog = $("#itemDialog");
       const itemForm = $("#itemForm");
@@ -977,6 +1058,27 @@
       });
 
       $("#settingsButton").addEventListener("click", () => $("#settingsDialog").showModal());
+      // 2026-12-31 Ver.2: 家計簿・買い物リスト共通の表示テーマを切り替えて保存する。
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#111827" : "#f5f7f2";
+        themeButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+        });
+      }
+      setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+      themeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const theme = button.dataset.themeChoice;
+          setTheme(theme);
+          try {
+            localStorage.setItem("kurashi-app-theme-v1", theme);
+          } catch (error) {
+            console.error("テーマ設定を保存できませんでした。", error);
+            showToast("画面は切り替わりましたが、テーマ設定を保存できませんでした。");
+          }
+        });
+      });
       $("#installHelpButton").addEventListener("click", () => {
         $("#settingsDialog").close();
         $("#installDialog").showModal();
