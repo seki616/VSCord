@@ -1,13 +1,15 @@
 "use strict";
 
-const CACHE_NAME = "kurashi-kakeibo-v6";
+const CACHE_NAME = "kurashi-kakeibo-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./kakeibo.html",
   "./timer.html",
+  "./credentials.html",
   "./shopping.html",
   "./manifest.webmanifest",
+  "./credentials.webmanifest",
   "./icon.svg",
   "./icon-180.png",
   "./icon-192.png",
